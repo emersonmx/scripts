@@ -1,10 +1,8 @@
 #!/bin/bash
+# shellcheck disable=SC2206
 
-_old_path="$PATH"
-export PATH=$(echo $PATH | sed -e "s#$HOME_LOCAL/bin:##" -e "s#$HOME_LOCAL/share/asdf/shims:##g")
-
-yay -Syu
+unset GOROOT GOPATH GOBIN; \
+    path=(${path:#$ASDF_DATA_DIR/*}); \
+    yay -Syu
 
 sudo -k
-
-export PATH="$_old_path"
