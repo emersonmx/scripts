@@ -94,6 +94,7 @@ function update_tools() {
 }
 
 function update_golang() {
+    unset GOROOT GOPATH GOBIN
     export ASDF_GOLANG_DEFAULT_PACKAGES_FILE=
     language="golang"
 
