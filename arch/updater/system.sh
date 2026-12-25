@@ -1,8 +1,12 @@
 #!/bin/bash
 # shellcheck disable=SC2206
 
-unset GOROOT GOPATH GOBIN; \
-    path=(${path:#$ASDF_DATA_DIR/*}); \
-    yay -Syu
+if [[ "$1" != "--clean-env" ]]; then
+    exec env -i HOME="$HOME" PATH="/usr/local/bin:/usr/bin:/bin" \
+        /bin/bash "$0" --clean-env "$@"
+fi
+shift
+
+yay -Syu
 
 sudo -k
