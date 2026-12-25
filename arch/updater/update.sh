@@ -11,5 +11,6 @@ set -euo pipefail
 ./pnpm.sh
 ./claude.sh
 ./android.sh
+./local.sh
 
 ./asdf.sh

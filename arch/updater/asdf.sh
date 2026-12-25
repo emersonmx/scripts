@@ -240,7 +240,6 @@ function update_rust() {
     asdf exec just --completions zsh >"$COMPLETIONS_PATH/_just"
     asdf exec kache completions zsh >"$COMPLETIONS_PATH/_kache"
     asdf exec droast completion zsh >"$COMPLETIONS_PATH/_droast"
-    asdf exec tp completions zsh >"$COMPLETIONS_PATH/_tp"
 }
 
 main "$@"
