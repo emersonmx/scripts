@@ -125,6 +125,13 @@ def find_location(occurrence: dict[str, Any], municipality_id: int) -> dict[str,
     return {}
 
 
+def affects_others(occurrence: dict[str, Any], municipality_id: int) -> bool:
+    return any(
+        (location.get("municipio") or {}).get("id") != municipality_id
+        for location in occurrence.get("localizacao") or []
+    )
+
+
 def format_occurrence(occurrence: dict[str, Any], municipality_id: int) -> str:
     neighborhoods = find_location(occurrence, municipality_id).get("bairros") or []
     names = ", ".join(item["nome"] for item in neighborhoods) or "-"
@@ -162,6 +169,8 @@ def main() -> int:
         print("No occurrences found", file=sys.stderr)
         return 1
 
+    # Occurrences shared with other municipalities go last; the sort is stable.
+    content.sort(key=lambda item: affects_others(item, municipality_id))
     print(format_page(content, municipality_id))
     return 0
 
