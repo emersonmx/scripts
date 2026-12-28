@@ -15,9 +15,11 @@ import httpx2
 
 URL = "https://agencia.caern.com.br/rest/ocorrenciaoperacional"
 ID_FIELDS = {"id", "idMunicipio", "idBairro"}
+# Rows follow this order; fields not listed here come last.
 LABELS = {
     "motivo": "Motivo",
     "descricao": "Descrição",
+    "bairros": "Bairros",
     "areasAfetadas": "Áreas afetadas",
     "dataPrevisao": "Previsão",
     "dataAbertura": "Abertura",
@@ -57,7 +59,6 @@ article {{
   border: 1px solid var(--line);
   border-radius: .75rem;
 }}
-.neighborhoods {{ margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }}
 table {{ width: 100%; border-collapse: collapse; }}
 th, td {{
   padding: .6rem 0;
@@ -67,6 +68,7 @@ th, td {{
   overflow-wrap: anywhere;
 }}
 th {{ width: 11rem; padding-right: 1rem; color: var(--accent); text-align: right; }}
+tr:first-child > * {{ border-top: 0; }}
 @media (max-width: 36rem) {{
   article {{ padding: 1rem; }}
   th {{ width: 7.5rem; padding-right: .75rem; }}
@@ -144,17 +146,18 @@ def affects_others(occurrence: dict[str, Any], municipality_id: int) -> bool:
 
 def format_occurrence(occurrence: dict[str, Any], municipality_id: int) -> str:
     neighborhoods = find_location(occurrence, municipality_id).get("bairros") or []
-    names = ", ".join(item["nome"] for item in neighborhoods) or "-"
+    fields = occurrence | {
+        "bairros": ", ".join(item["nome"] for item in neighborhoods)
+    }
+    keys = [key for key in LABELS if key in fields]
+    keys += [key for key in fields if key not in LABELS]
     rows = "\n".join(
         f'<tr><th scope="row">{escape(LABELS.get(key, key))}</th>'
-        f"<td>{escape('-' if value in (None, '') else str(value))}</td></tr>"
-        for key, value in occurrence.items()
+        f"<td>{escape('-' if fields[key] in (None, '') else str(fields[key]))}</td></tr>"
+        for key in keys
         if key != "localizacao" and key not in ID_FIELDS
     )
-    return (
-        f'<article>\n<p class="neighborhoods">{escape(names)}</p>\n'
-        f"<table>\n{rows}\n</table>\n</article>"
-    )
+    return f"<article>\n<table>\n{rows}\n</table>\n</article>"
 
 
 def format_page(occurrences: list[dict[str, Any]], municipality_id: int) -> str:
