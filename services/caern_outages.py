@@ -9,6 +9,7 @@ import argparse
 import os
 import sys
 from html import escape
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -105,6 +106,13 @@ def parse_args() -> argparse.Namespace:
         metavar="ID",
         help="municipality id (default: $MUNICIPALITY_ID)",
     )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="FILE",
+        help="save the HTML to FILE instead of printing it",
+    )
     return parser.parse_args()
 
 
@@ -189,7 +197,16 @@ def main() -> int:
     content.sort(
         key=lambda item: (affects_others(item, args.municipality_id), item["id"])
     )
-    print(format_page(content, args.municipality_id))
+    page = format_page(content, args.municipality_id)
+    if args.output is None:
+        print(page)
+        return 0
+
+    try:
+        args.output.write_text(f"{page}\n", encoding="utf-8")
+    except OSError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
     return 0
 
 
