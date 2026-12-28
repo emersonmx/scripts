@@ -169,8 +169,8 @@ def main() -> int:
         print("No occurrences found", file=sys.stderr)
         return 1
 
-    # Occurrences shared with other municipalities go last; the sort is stable.
-    content.sort(key=lambda item: affects_others(item, municipality_id))
+    # Occurrences shared with other municipalities go last, each group by id.
+    content.sort(key=lambda item: (affects_others(item, municipality_id), item["id"]))
     print(format_page(content, municipality_id))
     return 0
 
