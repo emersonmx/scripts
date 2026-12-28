@@ -6,7 +6,6 @@
 # ]
 # ///
 import argparse
-import os
 import sys
 from html import escape
 from pathlib import Path
@@ -90,21 +89,13 @@ def parse_args() -> argparse.Namespace:
         description="Generate an HTML page with CAERN's occurrences in a municipality.",
         exit_on_error=False,
     )
-    apikey = os.environ.get("APIKEY") or None
-    parser.add_argument(
-        "--apikey",
-        default=apikey,
-        required=apikey is None,
-        help="API key (default: $APIKEY)",
-    )
-    municipality_id = os.environ.get("MUNICIPALITY_ID") or None
+    parser.add_argument("--apikey", required=True, help="API key")
     parser.add_argument(
         "--municipality-id",
         type=int,
-        default=municipality_id,
-        required=municipality_id is None,
+        required=True,
         metavar="ID",
-        help="municipality id (default: $MUNICIPALITY_ID)",
+        help="municipality id",
     )
     parser.add_argument(
         "-o",
