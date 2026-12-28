@@ -5,6 +5,7 @@
 #     "httpx2>=2.18.3",
 # ]
 # ///
+import argparse
 import os
 import sys
 from html import escape
@@ -82,19 +83,29 @@ th {{ width: 11rem; padding-right: 1rem; color: var(--accent); text-align: right
 </html>"""
 
 
-def require_env(name: str) -> str:
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise RuntimeError(f"Missing environment variable: {name}")
-    return value
-
-
-def load_settings() -> tuple[str, int]:
-    apikey = require_env("APIKEY")
-    try:
-        return apikey, int(require_env("MUNICIPALITY_ID"))
-    except ValueError:
-        raise RuntimeError("MUNICIPALITY_ID must be an integer") from None
+def parse_args() -> argparse.Namespace:
+    # Errors are raised instead of exiting with argparse's default code 2.
+    parser = argparse.ArgumentParser(
+        description="Generate an HTML page with CAERN's occurrences in a municipality.",
+        exit_on_error=False,
+    )
+    apikey = os.environ.get("APIKEY") or None
+    parser.add_argument(
+        "--apikey",
+        default=apikey,
+        required=apikey is None,
+        help="API key (default: $APIKEY)",
+    )
+    municipality_id = os.environ.get("MUNICIPALITY_ID") or None
+    parser.add_argument(
+        "--municipality-id",
+        type=int,
+        default=municipality_id,
+        required=municipality_id is None,
+        metavar="ID",
+        help="municipality id (default: $MUNICIPALITY_ID)",
+    )
+    return parser.parse_args()
 
 
 def fetch_content(apikey: str, municipality_id: int) -> Any:
@@ -159,9 +170,14 @@ def format_page(occurrences: list[dict[str, Any]], municipality_id: int) -> str:
 
 def main() -> int:
     try:
-        apikey, municipality_id = load_settings()
-        content = fetch_content(apikey, municipality_id)
-    except (httpx2.HTTPError, RuntimeError, ValueError) as error:
+        args = parse_args()
+        content = fetch_content(args.apikey, args.municipality_id)
+    except (
+        argparse.ArgumentError,
+        httpx2.HTTPError,
+        RuntimeError,
+        ValueError,
+    ) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
@@ -170,8 +186,10 @@ def main() -> int:
         return 1
 
     # Occurrences shared with other municipalities go last, each group by id.
-    content.sort(key=lambda item: (affects_others(item, municipality_id), item["id"]))
-    print(format_page(content, municipality_id))
+    content.sort(
+        key=lambda item: (affects_others(item, args.municipality_id), item["id"])
+    )
+    print(format_page(content, args.municipality_id))
     return 0
 
 
